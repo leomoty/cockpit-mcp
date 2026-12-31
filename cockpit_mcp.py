@@ -405,7 +405,9 @@ class CockpitOps:
     def __init__(self, url: str, user: str, password: str, tls_insecure: bool = False):
         self.cfg = (url, user, password, tls_insecure)
         self.client: CockpitClient | None = None
-        self.lock = threading.Lock()
+        # Reentrant: reconnect() calls ensure() while holding the lock, so a
+        # plain Lock would deadlock the worker thread on the first failed op.
+        self.lock = threading.RLock()
         self._call_counter = 1
 
     def ensure(self) -> CockpitClient:
