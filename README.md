@@ -1,6 +1,6 @@
 # cockpit-mcp
 
-An experimental MCP (Model Context Protocol) server that attaches to a **remote Cockpit**
+An experimental MCP (Model Context Protocol) server that attaches to a **remote [cockpit-project/cockpit](https://github.com/cockpit-project/cockpit)**
 instance (`cockpit-ws`) over its WebSocket channel protocol, exposing the
 managed machine's capabilities as MCP tools: run commands, read files, make
 HTTP requests from the machine, collect system metrics, and call D-Bus
