@@ -35,10 +35,19 @@ the login request and WebSocket upgrade on the same upstream connection.
 
 ## Setup
 
+No virtual environment to manage: the script carries its own dependency
+metadata (PEP 723), so [uv](https://docs.astral.sh/uv/) creates and caches the
+environment for you.
+
 ```bash
-python -m venv venv
-venv\Scripts\pip install mcp        # mcp >= 2.x (MCPServer; v1 FastMCP won't work)
+uv run cockpit_mcp.py
 ```
+
+uv reads the `# /// script` header at the top of the file, resolves `mcp>=2.3`,
+and runs it. The environment lives in uv's cache, not in the project directory —
+delete `.venv/` if you have one left over. The MCP client's command is then
+`uv run <path>\cockpit_mcp.py` (uv must be on PATH, or use `uv.exe`'s full
+path).
 
 The server reads its configuration from environment variables:
 

@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["mcp>=2.3,<3"]
+# ///
 """
 cockpit-mcp — an MCP server that attaches to a *remote* cockpit-ws over its
 WebSocket channel protocol.
@@ -32,12 +36,11 @@ Mapping to MCP:
   - superuser option -> elevated variants (root via pkexec on the target)
 
 Run (mcp >= 2.x — MCPServer replaced FastMCP in v2):
-  pip install mcp                       # official SDK, provides MCPServer
   export COCKPIT_URL=https://your-server:9090
   export COCKPIT_USER=admin
   export COCKPIT_PASSWORD=...           # see security note at bottom
   export COCKPIT_TLS_INSECURE=1         # ONLY if the box has a self-signed cert
-  python cockpit_mcp.py                 # stdio MCP server
+  uv run cockpit_mcp.py                 # stdio MCP server (PEP 723 header installs mcp)
 """
 
 import asyncio
