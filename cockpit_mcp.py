@@ -78,7 +78,8 @@ LOGFILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cockpit_mcp.
 
 def dbg(msg: str) -> None:
     if DEBUG:
-        line = f"[cockpit-mcp] {msg}"
+        line = (f"[cockpit-mcp {os.getpid()} "
+                f"{os.environ.get('COCKPIT_URL', '?')}] {msg}")
         print(line, file=sys.stderr, flush=True)
         try:
             with open(LOGFILE, "a", encoding="utf-8") as f:
