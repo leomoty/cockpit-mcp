@@ -1,2 +1,4 @@
 .venv/
 cockpit_mcp.log
+__pycache__/
+.pytest_cache/

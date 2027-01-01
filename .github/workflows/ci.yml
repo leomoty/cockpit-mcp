@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: e2e (cockpit-ws from the runner image)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COCKPIT_URL: https://127.0.0.1:9090
+      COCKPIT_USER: runner
+      COCKPIT_PASSWORD: ci-password
+      COCKPIT_TLS_INSECURE: "1"
+      COCKPIT_DEBUG: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cockpit-ws
+        run: bash tests/ci_setup.sh
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Run tests
+        # --with: the PEP 723 header only installs mcp when uv runs
+        # cockpit_mcp.py itself, not when pytest imports it. mcp is
+        # declared (>=2.3,<3) in that header; --with mcp picks the latest
+        # and keeps the CI step free of quote-escaping issues.
+        run: uv run --with pytest --with mcp pytest -q tests
+
+      - name: Dump diagnostics on failure
+        if: failure()
+        run: |
+          cat cockpit_mcp.log || true
+          echo '--- journal (cockpit + cockpit-session + PAM) ---'
+          sudo journalctl --no-pager -n 200 \
+            -u cockpit.socket -u cockpit.service | tail -n 200 || true
+          echo '--- auth.log ---'
+          sudo tail -n 100 /var/log/auth.log || true
