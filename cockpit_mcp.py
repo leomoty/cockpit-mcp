@@ -220,6 +220,10 @@ class CockpitClient:
             raw.sendall(req.encode())
             status, headers, _body = _read_http_response(self.buf)
             dbg(f"login response: HTTP {status}")
+            if status != 200 and _body:
+                # cockpit-ws explains a 500 ("Internal error in login
+                # process") only in the body; it is the cheap clue.
+                dbg(f"login response body: {_body[:500]!r}")
             if status in (301, 302, 303, 307, 308):
                 loc = headers.get("location", "")
                 if loc.startswith("http"):
@@ -493,6 +497,7 @@ class CockpitOps:
             opts["host"] = host
         cid = c.open(opts)
         frames = []
+        meta = None
         problem = None
         try:
             while len(frames) < samples:
@@ -507,14 +512,20 @@ class CockpitOps:
                         break
                     continue  # meta/other controls
                 try:
-                    frames.append(json.loads(item))
+                    frame = json.loads(item)
                 except json.JSONDecodeError:
                     continue
+                if isinstance(frame, dict):
+                    # the channel announces itself with a single meta object
+                    # (source/interval/timestamp/metrics); not a sample
+                    meta = frame
+                    continue
+                frames.append(frame)
         finally:
             c.close(cid)
             c._chan.pop(cid, None)
         return {"metrics": metrics_list, "interval_ms": interval_ms,
-                "samples": frames, "problem": problem}
+                "meta": meta, "samples": frames, "problem": problem}
 
     def fetch(self, address: str = "127.0.0.1", path: str = "/", port: int = 80,
               method: str = "GET", headers: dict | None = None,

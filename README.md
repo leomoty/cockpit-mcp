@@ -87,6 +87,35 @@ Notes:
   another route (SSH session, or a polkit rule on the server if you accept
   passwordless admin for all cockpit sessions).
 
+## Tests
+
+`tests/test_e2e.py` exercises every tool against a real `cockpit-ws` — the
+login/upgrade handshake, all five channel types, the auth path, and the
+reconnect retry. It needs a live server and is **skipped** when `COCKPIT_URL`
+is not set, so a bare `pytest` does nothing locally.
+
+CI (`.github/workflows/ci.yml`) provisions the server: on `ubuntu-latest` it
+installs `cockpit-ws` + `cockpit-bridge` from the distribution's own
+pockets, sets a
+password on the runner account, starts `cockpit.socket`, then runs the
+suite with `COCKPIT_TLS_INSECURE=1` (self-signed cert). The login user is
+the runner's own `runner` account on purpose: `cockpit-session` takes
+HOME from `/etc/passwd` while the systemd user manager inherits it from
+the machine's environment (`/home/runner`), so any *other* user gets a
+bridge that cannot read its own config and every login returns 500.
+
+To reproduce locally, run `bash tests/ci_setup.sh` in an Ubuntu VM or
+container, then:
+
+```bash
+COCKPIT_URL=https://127.0.0.1:9090 COCKPIT_USER=runner COCKPIT_PASSWORD=ci-password \
+COCKPIT_TLS_INSECURE=1 COCKPIT_DEBUG=1 \
+uv run --with pytest --with mcp pytest -q tests
+```
+
+Not covered, because CI cannot: `superuser` escalation (needs interactive
+polkit) and `host=` (needs a second cockpit-managed machine).
+
 ## Troubleshooting
 
 All handshake stages log to `cockpit_mcp.log` next to the script (and to
